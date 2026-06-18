@@ -75,7 +75,7 @@ def verify_api_key(
       - Header X-Api-Key: <token>
     Se API_KEY não estiver definida, todos os requests passam sem auth.
     """
-    expected = os.getenv("API_KEY", "").strip()
+    expected = os.getenv("API_KEY", "").strip().strip("'\"")  # remove aspas residuais do .env
     if not expected:
         return  # Auth desativada
 
@@ -111,8 +111,8 @@ def get_client(
     if use_browser:
         return LinkedInClient(li_at="", jsessionid="", use_browser_proxy=True)
 
-    li_at = x_li_at or os.getenv("LI_AT", "")
-    jsessionid = x_jsessionid or os.getenv("JSESSIONID", "ajax:0")
+    li_at = x_li_at or os.getenv("LI_AT", "").strip().strip("'\"")
+    jsessionid = x_jsessionid or os.getenv("JSESSIONID", "ajax:0").strip().strip("'\"")
 
     if not li_at:
         raise HTTPException(
