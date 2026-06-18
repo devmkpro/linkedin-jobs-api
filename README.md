@@ -1,26 +1,307 @@
 # LinkedIn Jobs API
 
-API REST construída com **FastAPI** que permite buscar vagas do LinkedIn programaticamente, incluindo busca por múltiplos termos em paralelo.
+API REST construída com **FastAPI** que permite buscar vagas do LinkedIn programaticamente — por cargo, stack, nível, localidade, ou qualquer combinação — com suporte a múltiplas buscas simultâneas e deduplicação automática.
 
-> Baseada em engenharia reversa da Voyager API interna do LinkedIn (interceptação real de rede via browser).
+> Baseada em engenharia reversa da Voyager API interna do LinkedIn (interceptação real de rede, junho/2026).
 
 ---
 
-## Funcionalidades
+## O que você pode fazer
 
-- **Busca simples** — vagas por keyword e localização com paginação
-- **Multi-search** — até 10 termos em paralelo com deduplicação automática
-- **Detalhe de vaga** — descrição completa, skills e benefícios
-- **Gerenciamento de sessão** — endpoints para renovar cookies sem editar arquivos
-- **Retry automático** — backoff exponencial em rate-limit (429/503)
-- **Docs interativos** — Swagger UI em `/docs`
+### 🔍 Busca simples por keyword
+Qualquer palavra ou frase funciona como keyword — o LinkedIn faz busca full-text no título, empresa e descrição da vaga.
+
+```bash
+# Por cargo
+GET /jobs/search?keywords=desenvolvedor+python
+
+# Por stack
+GET /jobs/search?keywords=react+typescript+next.js
+
+# Por nível
+GET /jobs/search?keywords=engenheiro+de+dados+senior
+
+# Por empresa
+GET /jobs/search?keywords=google
+
+# Por modalidade
+GET /jobs/search?keywords=desenvolvedor+backend+remoto
+
+# Por área
+GET /jobs/search?keywords=machine+learning
+
+# Combinações livres
+GET /jobs/search?keywords=fullstack+node+react+pleno+remoto
+```
+
+---
+
+### 🌍 Busca por localização (geoId)
+
+```bash
+# Brasil (padrão)
+GET /jobs/search?keywords=python&geo_id=106057199
+
+# São Paulo
+GET /jobs/search?keywords=python&geo_id=101506549
+
+# Rio de Janeiro
+GET /jobs/search?keywords=python&geo_id=100369466
+
+# Portugal (vagas para brasileiros no exterior)
+GET /jobs/search?keywords=desenvolvedor&geo_id=100364837
+
+# Estados Unidos
+GET /jobs/search?keywords=software+engineer&geo_id=103644278
+
+# Alemanha
+GET /jobs/search?keywords=entwickler&geo_id=101282230
+```
+
+**GeoIDs disponíveis:**
+
+| Local | geoId |
+|-------|-------|
+| Brasil | `106057199` |
+| São Paulo, SP | `101506549` |
+| Rio de Janeiro, RJ | `100369466` |
+| Belo Horizonte, MG | `101003477` |
+| Curitiba, PR | `101019566` |
+| Porto Alegre, RS | `103907277` |
+| Florianópolis, SC | `103890747` |
+| Recife, PE | `103397168` |
+| Estados Unidos | `103644278` |
+| Portugal | `100364837` |
+| Alemanha | `101282230` |
+| Reino Unido | `101165590` |
+| Canada | `101174742` |
+| Espanha | `105646813` |
+
+---
+
+### 📄 Paginação
+
+```bash
+# Página 1 (vagas 1-25)
+GET /jobs/search?keywords=python&start=0&count=25
+
+# Página 2 (vagas 26-50)
+GET /jobs/search?keywords=python&start=25&count=25
+
+# Página 3 (vagas 51-75)
+GET /jobs/search?keywords=python&start=50&count=25
+
+# Buscar 50 de uma vez
+GET /jobs/search?keywords=python&count=50
+```
+
+---
+
+### ⚡ Multi-search — múltiplos termos em paralelo
+
+O endpoint mais poderoso. Dispara até **10 buscas simultaneamente** e retorna tudo consolidado, com opção de remover vagas repetidas entre os termos.
+
+#### Cobrir uma stack completa de uma vez
+
+```json
+POST /jobs/multi-search
+{
+  "searches": [
+    { "keywords": "python backend" },
+    { "keywords": "python django" },
+    { "keywords": "python fastapi" },
+    { "keywords": "python flask" }
+  ],
+  "count": 25,
+  "deduplicate": true
+}
+```
+
+#### Buscar o mesmo cargo em vários países
+
+```json
+POST /jobs/multi-search
+{
+  "searches": [
+    { "keywords": "desenvolvedor", "geo_id": 106057199 },
+    { "keywords": "developer",     "geo_id": 103644278 },
+    { "keywords": "developer",     "geo_id": 100364837 },
+    { "keywords": "entwickler",    "geo_id": 101282230 }
+  ],
+  "count": 20,
+  "deduplicate": false
+}
+```
+
+#### Varredura completa de data science
+
+```json
+POST /jobs/multi-search
+{
+  "searches": [
+    { "keywords": "data scientist" },
+    { "keywords": "machine learning engineer" },
+    { "keywords": "data analyst" },
+    { "keywords": "MLOps" },
+    { "keywords": "engenheiro de dados" },
+    { "keywords": "analytics engineer" }
+  ],
+  "count": 25,
+  "deduplicate": true
+}
+```
+
+#### Buscar todos os níveis de uma vez
+
+```json
+POST /jobs/multi-search
+{
+  "searches": [
+    { "keywords": "react junior" },
+    { "keywords": "react pleno" },
+    { "keywords": "react senior" },
+    { "keywords": "react lead" }
+  ],
+  "count": 15,
+  "deduplicate": true
+}
+```
+
+#### Cobrir variações de nome do mesmo cargo
+
+```json
+POST /jobs/multi-search
+{
+  "searches": [
+    { "keywords": "devops" },
+    { "keywords": "site reliability engineer" },
+    { "keywords": "SRE" },
+    { "keywords": "platform engineer" },
+    { "keywords": "infrastructure engineer" }
+  ],
+  "count": 20,
+  "deduplicate": true
+}
+```
+
+#### Buscar por empresas específicas
+
+```json
+POST /jobs/multi-search
+{
+  "searches": [
+    { "keywords": "desenvolvedor nubank" },
+    { "keywords": "desenvolvedor ifood" },
+    { "keywords": "desenvolvedor mercado livre" },
+    { "keywords": "desenvolvedor stone" },
+    { "keywords": "desenvolvedor cloudwalk" }
+  ],
+  "count": 10,
+  "deduplicate": true
+}
+```
+
+---
+
+### 🔎 Detalhe completo de uma vaga
+
+```bash
+GET /jobs/4409251893
+```
+
+Retorna:
+- Título, empresa, localização, work type (remoto/presencial/híbrido)
+- **Descrição completa** da vaga
+- **Skills** exigidas
+- **Benefícios**
+- Data de publicação
+- URL para candidatura
+
+---
+
+### 💡 Autocomplete
+
+```bash
+GET /jobs/search/autocomplete?keywords=eng
+```
+
+Retorna sugestões do LinkedIn para completar o termo de busca.
+
+---
+
+## Exemplos práticos
+
+### Varredura de mercado para um perfil específico
+
+```bash
+# Busca todas as variações de backend python de uma vez
+curl -X POST http://localhost:8001/jobs/multi-search \
+  -H "Content-Type: application/json" \
+  -d '{
+    "searches": [
+      {"keywords": "python senior remoto"},
+      {"keywords": "backend python pleno remoto"},
+      {"keywords": "engenheiro backend python"},
+      {"keywords": "software engineer python"}
+    ],
+    "count": 25,
+    "deduplicate": true
+  }'
+```
+
+### Iterar todas as páginas de uma busca
+
+```python
+import httpx
+
+all_jobs = []
+start = 0
+count = 25
+
+while True:
+    r = httpx.get(f"http://localhost:8001/jobs/search", params={
+        "keywords": "python",
+        "count": count,
+        "start": start,
+    })
+    data = r.json()
+    all_jobs.extend(data["jobs"])
+
+    if start + count >= data["total"] or not data["jobs"]:
+        break
+    start += count
+
+print(f"Total coletado: {len(all_jobs)} vagas")
+```
+
+### Buscar e filtrar por work_type local
+
+```python
+import httpx
+
+r = httpx.post("http://localhost:8001/jobs/multi-search", json={
+    "searches": [
+        {"keywords": "desenvolvedor react"},
+        {"keywords": "frontend react"},
+        {"keywords": "react native developer"},
+    ],
+    "count": 50,
+    "deduplicate": True,
+})
+
+vagas = r.json()["jobs"]
+
+# Filtrar apenas remotas
+remotas = [v for v in vagas if v["work_type"] == "Remoto"]
+print(f"Remotas: {len(remotas)} de {len(vagas)}")
+```
 
 ---
 
 ## Requisitos
 
 - Python 3.11+
-- Conta no LinkedIn (cookies de sessão)
+- Conta no LinkedIn
 
 ---
 
@@ -33,26 +314,32 @@ cd linkedin-jobs-api/api
 pip install -r requirements.txt
 
 cp .env.example .env
+# Edite .env com seus cookies (ver seção abaixo)
 ```
 
 ---
 
-## Configuração
+## Configuração — Cookies
 
-Edite o arquivo `api/.env`:
+Edite `api/.env`:
 
 ```env
 LI_AT=seu_cookie_li_at_aqui
 JSESSIONID=ajax:seu_jsessionid_aqui
 ```
 
-### Como obter os cookies
-
+**Como obter:**
 1. Abra [linkedin.com](https://linkedin.com) no browser **logado**
-2. Pressione `F12` → aba **Application** → **Cookies** → `www.linkedin.com`
+2. `F12` → **Application** → **Cookies** → `www.linkedin.com`
 3. Copie os valores de `li_at` e `JSESSIONID`
 
-> Os cookies expiram em ~30 dias. Use `POST /auth/update-cookies` para renovar sem editar o arquivo.
+**Alternativa — via header em cada request:**
+```
+X-Li-At: seu_cookie_li_at
+X-Jsessionid: ajax:seu_jsessionid
+```
+
+> Os cookies expiram em ~30 dias. Use `POST /auth/update-cookies` para renovar.
 
 ---
 
@@ -63,173 +350,37 @@ cd api
 uvicorn main:app --reload --port 8001
 ```
 
-Acesse:
-- **API:** `http://localhost:8001`
-- **Docs:** `http://localhost:8001/docs`
-- **Redoc:** `http://localhost:8001/redoc`
+| URL | Descrição |
+|-----|-----------|
+| `http://localhost:8001` | API |
+| `http://localhost:8001/docs` | Swagger UI interativo |
+| `http://localhost:8001/redoc` | Redoc |
 
 ---
 
-## Endpoints
-
-### System
+## Todos os endpoints
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
 | `GET` | `/health` | Status da API |
-| `GET` | `/auth/status` | Testa se os cookies estão válidos |
+| `GET` | `/auth/status` | Diagnóstico dos cookies |
 | `POST` | `/auth/update-cookies` | Renova cookies no `.env` |
-
----
-
-### Jobs
-
-#### `GET /jobs/search` — Buscar vagas
-
-```
-GET /jobs/search?keywords=python&count=10&start=0&geo_id=106057199
-```
-
-| Parâmetro | Tipo | Padrão | Descrição |
-|-----------|------|--------|-----------|
-| `keywords` | string | — | Cargo, competência ou empresa |
-| `geo_id` | int | `106057199` | ID geográfico (Brasil) |
-| `count` | int | `25` | Vagas por página (máx 100) |
-| `start` | int | `0` | Offset para paginação |
-
-**Exemplo de resposta:**
-```json
-{
-  "total": 320,
-  "start": 0,
-  "count": 10,
-  "keywords": "python",
-  "jobs": [
-    {
-      "job_id": "4409251893",
-      "title": "Desenvolvedor(a) Python",
-      "company": { "name": "Omie", "company_id": "123456" },
-      "location": { "display": "Brasil" },
-      "posted_at": "2026-06-10T12:00:00Z",
-      "apply_url": "https://www.linkedin.com/jobs/view/4409251893/",
-      "work_type": "Remoto",
-      "description": "..."
-    }
-  ]
-}
-```
-
-**Paginação:**
-```
-start=0   → página 1
-start=25  → página 2
-start=50  → página 3
-```
-
----
-
-#### `POST /jobs/multi-search` — Múltiplas buscas em paralelo
-
-```
-POST /jobs/multi-search
-```
-
-```json
-{
-  "searches": [
-    { "keywords": "python backend" },
-    { "keywords": "react frontend" },
-    { "keywords": "devops kubernetes" },
-    { "keywords": "data engineer", "geo_id": 106057199 }
-  ],
-  "count": 25,
-  "deduplicate": true
-}
-```
-
-| Campo | Tipo | Padrão | Descrição |
-|-------|------|--------|-----------|
-| `searches` | array | — | Lista de buscas (máx 10) |
-| `searches[].keywords` | string | — | Termo de busca |
-| `searches[].geo_id` | int | `106057199` | Localização |
-| `searches[].start` | int | `0` | Offset |
-| `count` | int | `25` | Vagas por busca |
-| `deduplicate` | bool | `true` | Remove duplicatas entre buscas |
-
-**Resposta:**
-```json
-{
-  "total": 42,
-  "jobs": [ ... ],
-  "errors": []
-}
-```
-
----
-
-#### `GET /jobs/{job_id}` — Detalhe de uma vaga
-
-```
-GET /jobs/4409251893
-```
-
-Retorna todos os campos incluindo `description`, `skills` e `benefits`.
-
----
-
-#### `GET /jobs/search/autocomplete` — Sugestões de busca
-
-```
-GET /jobs/search/autocomplete?keywords=py
-```
-
----
-
-### Autenticação
-
-Os cookies podem ser passados via **header** em vez do `.env`:
-
-```
-X-Li-At: seu_cookie_li_at
-X-Jsessionid: ajax:seu_jsessionid
-```
+| `GET` | `/jobs/search` | Busca por keyword + localização |
+| `POST` | `/jobs/multi-search` | Múltiplas buscas em paralelo |
+| `GET` | `/jobs/{job_id}` | Detalhe completo de uma vaga |
+| `GET` | `/jobs/search/autocomplete` | Sugestões de busca |
 
 ---
 
 ## Renovando cookies (quando der 401/403)
 
-**Via endpoint (recomendado):**
 ```bash
+# 1. Diagnosticar
+curl http://localhost:8001/auth/status
+
+# 2. Renovar (após copiar novos valores do browser)
 curl -X POST "http://localhost:8001/auth/update-cookies?li_at=NOVO_LI_AT&jsessionid=ajax:NOVO_JSESSIONID"
 ```
-
-**Diagnóstico:**
-```bash
-curl http://localhost:8001/auth/status
-```
-
-```json
-{
-  "authenticated": true,
-  "li_at_prefix": "AQEDATDy...",
-  "jsessionid": "ajax:038047...",
-  "jobs_found": 50
-}
-```
-
----
-
-## GeoIDs comuns
-
-| País/Cidade | geoId |
-|-------------|-------|
-| Brasil | `106057199` |
-| São Paulo, SP | `101506549` |
-| Rio de Janeiro, RJ | `100369466` |
-| Estados Unidos | `103644278` |
-| Portugal | `100364837` |
-| Alemanha | `101282230` |
-| Reino Unido | `101165590` |
 
 ---
 
@@ -237,16 +388,12 @@ curl http://localhost:8001/auth/status
 
 Importe os arquivos da pasta `api/postman/`:
 
-```
-api/postman/
-├── linkedin-jobs-api.postman_collection.json   ← collection com 16 requests
-└── linkedin-jobs-api.postman_environment.json  ← variáveis de ambiente
-```
+| Arquivo | Conteúdo |
+|---------|----------|
+| `linkedin-jobs-api.postman_collection.json` | 16 requests prontas |
+| `linkedin-jobs-api.postman_environment.json` | Variáveis de ambiente |
 
-**Como importar:**
-1. Postman → **Import** → arrastar os 2 arquivos
-2. Selecionar o environment **"LinkedIn Jobs API — Local"**
-3. Preencher as variáveis `li_at` e `jsessionid`
+**Como importar:** Postman → **Import** → arrastar os 2 arquivos → selecionar environment **"LinkedIn Jobs API — Local"** → preencher `li_at` e `jsessionid`.
 
 ---
 
@@ -270,29 +417,35 @@ linkedin-jobs-api/
 
 ---
 
-## Como funciona
-
-A API usa a **Voyager API interna** do LinkedIn em dois passos:
+## Como funciona internamente
 
 ```
-1. GET /voyagerJobsDashJobCards
-   └─ Retorna os IDs das vagas para o termo buscado
-
-2. GET /graphql (prefetch)
-   └─ Retorna dados ricos: título, empresa, localização,
-      workplace type, descrição (em lote de até 25 vagas)
+POST /jobs/multi-search
+  │
+  ├─ [paralelo, sem=3] busca 1: keywords=python
+  │     ├─ GET voyagerJobsDashJobCards → IDs das vagas
+  │     └─ GET graphql prefetch        → dados ricos (título, empresa, local, descrição)
+  │
+  ├─ [paralelo, sem=3] busca 2: keywords=react
+  │     └─ ...
+  │
+  └─ deduplicação + ordenação → resposta consolidada
 ```
 
-O multi-search executa o fluxo acima em paralelo com semáforo (máx 3 simultâneas) e retry automático com backoff exponencial em caso de rate-limit.
+O cliente opera em **2 etapas** por busca:
+1. `voyagerJobsDashJobCards` — retorna os IDs das vagas para o termo
+2. `graphql prefetch` — retorna dados ricos em lote (título, empresa, localização, workplace type, descrição)
+
+Retry automático com backoff exponencial em rate-limit (2s → 4s → 8s → erro).
 
 ---
 
 ## Limitações
 
-- Requer autenticação com conta LinkedIn válida
+- Requer conta LinkedIn válida com cookies ativos
 - Cookies expiram em ~30 dias
-- Rate-limit do LinkedIn pode bloquear temporariamente (~1-2 min) em uso intensivo
-- A Voyager API não é pública — pode mudar sem aviso
+- Rate-limit do LinkedIn em uso intensivo (~1-2 min de espera)
+- A Voyager API não é pública e pode mudar sem aviso
 
 ---
 
