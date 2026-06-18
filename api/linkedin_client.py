@@ -234,8 +234,44 @@ class LinkedInClient:
     # Etapa 1: buscar IDs das vagas
     # ------------------------------------------------------------------
 
+    def _build_selected_filters(
+        self,
+        workplace_types: list[str] | None,
+        time_posted: str | None,
+        experience_levels: list[str] | None,
+    ) -> str:
+        """
+        Monta o bloco selectedFilters:(...) para a query da Voyager API.
+
+        Valores descobertos via interceptação de rede (jun/2026):
+          workplaceType   : 1=Presencial, 2=Remoto, 3=Híbrido
+          timePostedRange : r86400=24h, r604800=7d, r2592000=30d
+          experienceLevel : 1=Estágio, 2=Júnior, 3=Pleno, 4=Sênior, 5=Diretor, 6=Executivo
+
+        Retorna string vazia se nenhum filtro for passado.
+        """
+        parts = []
+        if time_posted and time_posted != "":
+            parts.append(f"timePostedRange:List({time_posted})")
+        if workplace_types:
+            vals = ",".join(str(v) for v in workplace_types)
+            parts.append(f"workplaceType:List({vals})")
+        if experience_levels:
+            vals = ",".join(str(v) for v in experience_levels)
+            parts.append(f"experienceLevel:List({vals})")
+        if not parts:
+            return ""
+        return f",selectedFilters:({','.join(parts)})"
+
     async def _fetch_job_ids(
-        self, keywords: str, geo_id: int, start: int, count: int
+        self,
+        keywords: str,
+        geo_id: int,
+        start: int,
+        count: int,
+        workplace_types: list[str] | None = None,
+        time_posted: str | None = None,
+        experience_levels: list[str] | None = None,
     ) -> tuple[list[str], int]:
         """
         Usa voyagerJobsDashJobCards para obter os URNs das vagas.
@@ -244,16 +280,18 @@ class LinkedInClient:
         o LinkedIn rejeita %28%29 com HTTP 400.
         """
         import urllib.parse
-        # Só o valor de keywords precisa ser safe para URL
         kw_safe = urllib.parse.quote(keywords, safe="")
+        selected = self._build_selected_filters(workplace_types, time_posted, experience_levels)
+        # origin muda quando há filtros ativos
+        origin = "JOB_SEARCH_PAGE_JOB_FILTER" if selected else "JOB_SEARCH_PAGE_SEARCH_BUTTON"
         query = (
-            f"(origin:JOB_SEARCH_PAGE_SEARCH_BUTTON,"
+            f"(origin:{origin},"
             f"keywords:{kw_safe},"
-            f"locationUnion:(geoId:{geo_id}),"
+            f"locationUnion:(geoId:{geo_id})"
+            f"{selected},"
             f"spellCorrectionEnabled:true)"
         )
         decoration = "com.linkedin.voyager.dash.deco.jobs.search.JobSearchCardsCollection-220"
-        # Monta a URL manualmente para evitar double-encode dos parênteses
         raw = (
             f"{BASE}/voyagerJobsDashJobCards"
             f"?decorationId={decoration}"
@@ -330,9 +368,17 @@ class LinkedInClient:
         geo_id: int = 106057199,
         start: int = 0,
         count: int = 25,
+        workplace_types: list[str] | None = None,
+        time_posted: str | None = None,
+        experience_levels: list[str] | None = None,
     ) -> JobSearchResponse:
-        # Etapa 1: buscar IDs
-        job_ids, total = await self._fetch_job_ids(keywords, geo_id, start, count)
+        # Etapa 1: buscar IDs (com filtros)
+        job_ids, total = await self._fetch_job_ids(
+            keywords, geo_id, start, count,
+            workplace_types=workplace_types,
+            time_posted=time_posted,
+            experience_levels=experience_levels,
+        )
 
         # Etapa 2: enriquecer (em lotes de 25, delay entre lotes para evitar rate-limit)
         batch_size = 25
@@ -348,11 +394,20 @@ class LinkedInClient:
         order = {jid: idx for idx, jid in enumerate(job_ids)}
         all_cards.sort(key=lambda c: order.get(c.job_id, 999))
 
+        filters_applied = {}
+        if workplace_types:
+            filters_applied["workplace_types"] = workplace_types
+        if time_posted:
+            filters_applied["time_posted"] = time_posted
+        if experience_levels:
+            filters_applied["experience_levels"] = experience_levels
+
         return JobSearchResponse(
             total=total,
             start=start,
             count=count,
             keywords=keywords,
+            filters_applied=filters_applied,
             jobs=all_cards,
         )
 

@@ -15,7 +15,7 @@ Modo browser proxy (sem .env):
 
 from fastapi import FastAPI, Query, Header, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from typing import Optional
+from typing import Optional, List
 import httpx
 import asyncio
 import os
@@ -26,6 +26,9 @@ from schemas import (
     JobDetailResponse,
     MultiSearchResponse,
     MultiSearchRequest,
+    WorkplaceType,
+    TimePostedRange,
+    ExperienceLevel,
 )
 from linkedin_client import LinkedInClient
 
@@ -183,32 +186,60 @@ async def update_cookies(
 )
 async def search_jobs(
     keywords: str = Query(..., description="Termo de busca (ex: 'desenvolvedor python')"),
-    geo_id: int = Query(106057199, description="ID da localização. 106057199 = Brasil"),
-    start: int = Query(0, ge=0, description="Offset para paginação"),
-    count: int = Query(25, ge=1, le=100, description="Vagas por página"),
+    geo_id: int = Query(106057199, description="ID geográfico. 106057199=Brasil, 103644278=USA"),
+    start: int = Query(0, ge=0, description="Offset para paginação (0, 25, 50...)"),
+    count: int = Query(25, ge=1, le=100, description="Vagas por página (máx 100)"),
+    workplace_type: Optional[List[WorkplaceType]] = Query(
+        None,
+        description="Modalidade: 1=Presencial, 2=Remoto, 3=Híbrido. Aceita múltiplos: ?workplace_type=2&workplace_type=3"
+    ),
+    time_posted: Optional[TimePostedRange] = Query(
+        None,
+        description="Data do anúncio: DAY=24h, WEEK=7 dias, MONTH=30 dias"
+    ),
+    experience_level: Optional[List[ExperienceLevel]] = Query(
+        None,
+        description="Nível: 1=Estágio, 2=Júnior, 3=Pleno, 4=Sênior, 5=Diretor, 6=Executivo"
+    ),
     client: LinkedInClient = Depends(get_client),
 ):
     """
-    Busca vagas no LinkedIn.
+    Busca vagas no LinkedIn com filtros.
 
-    - **keywords**: cargo, competência ou empresa
-    - **geo_id**: ID geográfico (padrão: Brasil = 106057199)
-    - **start**: offset para paginação (0, 25, 50...)
-    - **count**: resultados por página (máx 100)
+    ## Filtros disponíveis
 
-    ## GeoIDs comuns
-    | País | geoId |
-    |------|-------|
-    | Brasil | 106057199 |
-    | USA | 103644278 |
-    | Portugal | 100364837 |
-    | Alemanha | 101282230 |
+    ### workplace_type — Modalidade
+    | Valor | Significado |
+    |-------|-------------|
+    | `1` | Presencial |
+    | `2` | Remoto |
+    | `3` | Híbrido |
+
+    ### time_posted — Data do anúncio
+    | Valor | Período |
+    |-------|---------|
+    | `DAY` | Últimas 24 horas |
+    | `WEEK` | Última semana |
+    | `MONTH` | Último mês |
+
+    ### experience_level — Nível de experiência
+    | Valor | Nível |
+    |-------|-------|
+    | `1` | Estágio |
+    | `2` | Júnior |
+    | `3` | Pleno |
+    | `4` | Sênior |
+    | `5` | Diretor |
+    | `6` | Executivo |
     """
     return await client.search_jobs(
         keywords=keywords,
         geo_id=geo_id,
         start=start,
         count=count,
+        workplace_types=[w.value for w in workplace_type] if workplace_type else None,
+        time_posted=time_posted.to_api_value() if time_posted else None,
+        experience_levels=[e.value for e in experience_level] if experience_level else None,
     )
 
 
@@ -238,6 +269,9 @@ async def multi_search(
                 geo_id=s.geo_id,
                 start=s.start,
                 count=body.count,
+                workplace_types=[w.value for w in s.workplace_types] if s.workplace_types else None,
+                time_posted=s.time_posted.to_api_value() if s.time_posted else None,
+                experience_levels=[e.value for e in s.experience_levels] if s.experience_levels else None,
             )
 
     tasks = [bounded_search(s) for s in body.searches]

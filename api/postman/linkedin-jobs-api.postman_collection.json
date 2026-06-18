@@ -112,179 +112,153 @@
       "name": "Jobs — Search",
       "item": [
         {
-          "name": "Buscar vagas — simples",
+          "name": "Search — simples",
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "X-Li-At",
-                "value": "{{li_at}}",
-                "description": "Cookie li_at do LinkedIn (opcional se definido no .env)"
-              },
-              {
-                "key": "X-Jsessionid",
-                "value": "{{jsessionid}}",
-                "description": "JSESSIONID / CSRF token (opcional se definido no .env)"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{base_url}}/jobs/search?keywords=python&count=10",
               "host": ["{{base_url}}"],
               "path": ["jobs", "search"],
               "query": [
-                {
-                  "key": "keywords",
-                  "value": "python",
-                  "description": "Termo de busca (cargo, competência ou empresa)"
-                },
-                {
-                  "key": "count",
-                  "value": "10",
-                  "description": "Vagas por página (1-100, padrão 25)"
-                }
+                {"key": "keywords", "value": "python"},
+                {"key": "count", "value": "10"}
               ]
             },
-            "description": "Busca vagas por keyword. Usa Brasil (geoId 106057199) como localização padrão."
+            "description": "Busca simples por keyword. Brasil como localização padrão."
           },
           "response": []
         },
         {
-          "name": "Buscar vagas — com localização",
+          "name": "Search — filtro Remoto",
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "X-Li-At",
-                "value": "{{li_at}}"
-              },
-              {
-                "key": "X-Jsessionid",
-                "value": "{{jsessionid}}"
-              }
-            ],
+            "header": [],
             "url": {
-              "raw": "{{base_url}}/jobs/search?keywords=react&geo_id=106057199&count=10",
+              "raw": "{{base_url}}/jobs/search?keywords=python&workplace_type=2&count=10",
               "host": ["{{base_url}}"],
               "path": ["jobs", "search"],
               "query": [
-                {
-                  "key": "keywords",
-                  "value": "react"
-                },
-                {
-                  "key": "geo_id",
-                  "value": "106057199",
-                  "description": "ID geográfico. 106057199 = Brasil"
-                },
-                {
-                  "key": "count",
-                  "value": "10"
-                }
+                {"key": "keywords", "value": "python"},
+                {"key": "workplace_type", "value": "2", "description": "2=Remoto"},
+                {"key": "count", "value": "10"}
               ]
             },
-            "description": "Busca vagas com localização explícita via geoId."
+            "description": "Filtra apenas vagas remotas.\n\n**workplace_type:**\n- 1 = Presencial\n- 2 = Remoto\n- 3 = Híbrido"
           },
           "response": []
         },
         {
-          "name": "Buscar vagas — paginação (página 2)",
+          "name": "Search — filtro Última semana",
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "X-Li-At",
-                "value": "{{li_at}}"
-              },
-              {
-                "key": "X-Jsessionid",
-                "value": "{{jsessionid}}"
-              }
-            ],
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/jobs/search?keywords=python&time_posted=WEEK&count=10",
+              "host": ["{{base_url}}"],
+              "path": ["jobs", "search"],
+              "query": [
+                {"key": "keywords", "value": "python"},
+                {"key": "time_posted", "value": "WEEK", "description": "DAY | WEEK | MONTH"},
+                {"key": "count", "value": "10"}
+              ]
+            },
+            "description": "Filtra vagas publicadas na última semana.\n\n**time_posted:**\n- DAY = Últimas 24 horas\n- WEEK = Última semana\n- MONTH = Último mês"
+          },
+          "response": []
+        },
+        {
+          "name": "Search — filtro Nível Sênior",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/jobs/search?keywords=python&experience_level=4&count=10",
+              "host": ["{{base_url}}"],
+              "path": ["jobs", "search"],
+              "query": [
+                {"key": "keywords", "value": "python"},
+                {"key": "experience_level", "value": "4", "description": "4=Sênior"},
+                {"key": "count", "value": "10"}
+              ]
+            },
+            "description": "Filtra por nível de experiência.\n\n**experience_level:**\n- 1 = Estágio\n- 2 = Júnior\n- 3 = Pleno\n- 4 = Sênior\n- 5 = Diretor\n- 6 = Executivo"
+          },
+          "response": []
+        },
+        {
+          "name": "Search — todos os filtros combinados",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/jobs/search?keywords=python&workplace_type=2&time_posted=WEEK&experience_level=3&experience_level=4&count=25",
+              "host": ["{{base_url}}"],
+              "path": ["jobs", "search"],
+              "query": [
+                {"key": "keywords", "value": "python"},
+                {"key": "workplace_type", "value": "2", "description": "Remoto"},
+                {"key": "time_posted", "value": "WEEK", "description": "Última semana"},
+                {"key": "experience_level", "value": "3", "description": "Pleno"},
+                {"key": "experience_level", "value": "4", "description": "Sênior"},
+                {"key": "count", "value": "25"}
+              ]
+            },
+            "description": "Remoto + última semana + pleno/sênior combinados.\nTodos os filtros podem ser combinados livremente.\nworkplace_type e experience_level aceitam múltiplos valores."
+          },
+          "response": []
+        },
+        {
+          "name": "Search — Presencial + Híbrido",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/jobs/search?keywords=react&workplace_type=1&workplace_type=3&count=10",
+              "host": ["{{base_url}}"],
+              "path": ["jobs", "search"],
+              "query": [
+                {"key": "keywords", "value": "react"},
+                {"key": "workplace_type", "value": "1", "description": "Presencial"},
+                {"key": "workplace_type", "value": "3", "description": "Híbrido"},
+                {"key": "count", "value": "10"}
+              ]
+            },
+            "description": "Múltiplos workplace_type — Presencial OU Híbrido."
+          },
+          "response": []
+        },
+        {
+          "name": "Search — paginação (página 2)",
+          "request": {
+            "method": "GET",
+            "header": [],
             "url": {
               "raw": "{{base_url}}/jobs/search?keywords=devops&count=25&start=25",
               "host": ["{{base_url}}"],
               "path": ["jobs", "search"],
               "query": [
-                {
-                  "key": "keywords",
-                  "value": "devops"
-                },
-                {
-                  "key": "count",
-                  "value": "25",
-                  "description": "Vagas por página"
-                },
-                {
-                  "key": "start",
-                  "value": "25",
-                  "description": "Offset — 0=pág1, 25=pág2, 50=pág3..."
-                }
+                {"key": "keywords", "value": "devops"},
+                {"key": "count", "value": "25"},
+                {"key": "start", "value": "25", "description": "0=pág1, 25=pág2, 50=pág3..."}
               ]
             },
-            "description": "Paginação via parâmetro start. Incrementar de count em count."
+            "description": "Paginação via start. Incrementar de count em count."
           },
           "response": []
         },
         {
-          "name": "Buscar vagas — senior remoto",
+          "name": "Search — Autocomplete",
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "X-Li-At",
-                "value": "{{li_at}}"
-              },
-              {
-                "key": "X-Jsessionid",
-                "value": "{{jsessionid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/jobs/search?keywords=engenheiro+de+dados+senior+remoto&count=10",
-              "host": ["{{base_url}}"],
-              "path": ["jobs", "search"],
-              "query": [
-                {
-                  "key": "keywords",
-                  "value": "engenheiro de dados senior remoto"
-                },
-                {
-                  "key": "count",
-                  "value": "10"
-                }
-              ]
-            },
-            "description": "Exemplo com frase mais específica no campo keywords."
-          },
-          "response": []
-        },
-        {
-          "name": "Autocomplete — sugestões de busca",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-Li-At",
-                "value": "{{li_at}}"
-              },
-              {
-                "key": "X-Jsessionid",
-                "value": "{{jsessionid}}"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{base_url}}/jobs/search/autocomplete?keywords=py",
               "host": ["{{base_url}}"],
               "path": ["jobs", "search", "autocomplete"],
-              "query": [
-                {
-                  "key": "keywords",
-                  "value": "py",
-                  "description": "Mínimo 2 caracteres"
-                }
-              ]
+              "query": [{"key": "keywords", "value": "py", "description": "Mínimo 2 chars"}]
             },
-            "description": "Retorna sugestões de autocomplete para o campo de busca de vagas."
+            "description": "Sugestões de autocomplete para o campo de busca."
           },
           "response": []
         }
@@ -297,35 +271,37 @@
           "name": "Multi-search — 3 termos paralelos",
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "X-Li-At",
-                "value": "{{li_at}}"
-              },
-              {
-                "key": "X-Jsessionid",
-                "value": "{{jsessionid}}"
-              }
-            ],
+            "header": [{"key": "Content-Type", "value": "application/json"}],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"searches\": [\n    {\"keywords\": \"python backend\"},\n    {\"keywords\": \"react frontend\"},\n    {\"keywords\": \"devops kubernetes\"}\n  ],\n  \"count\": 10,\n  \"deduplicate\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "options": {"raw": {"language": "json"}}
             },
             "url": {
               "raw": "{{base_url}}/jobs/multi-search",
               "host": ["{{base_url}}"],
               "path": ["jobs", "multi-search"]
             },
-            "description": "Executa 3 buscas em paralelo e retorna resultados consolidados e deduplicados."
+            "description": "3 buscas em paralelo, resultados consolidados e deduplicados."
+          },
+          "response": []
+        },
+        {
+          "name": "Multi-search — com filtros (remoto + semana + sênior)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"searches\": [\n    {\n      \"keywords\": \"python\",\n      \"workplace_types\": [\"2\"],\n      \"time_posted\": \"WEEK\",\n      \"experience_levels\": [\"3\", \"4\"]\n    },\n    {\n      \"keywords\": \"react\",\n      \"workplace_types\": [\"2\"],\n      \"time_posted\": \"WEEK\",\n      \"experience_levels\": [\"3\", \"4\"]\n    },\n    {\n      \"keywords\": \"devops\",\n      \"workplace_types\": [\"2\"],\n      \"time_posted\": \"WEEK\",\n      \"experience_levels\": [\"4\"]\n    }\n  ],\n  \"count\": 15,\n  \"deduplicate\": true\n}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{base_url}}/jobs/multi-search",
+              "host": ["{{base_url}}"],
+              "path": ["jobs", "multi-search"]
+            },
+            "description": "Multi-search com filtros em cada busca:\n- workplace_types: [\"1\"]=Presencial, [\"2\"]=Remoto, [\"3\"]=Híbrido\n- time_posted: \"DAY\" | \"WEEK\" | \"MONTH\"\n- experience_levels: [\"1\"]=Estágio, [\"2\"]=Júnior, [\"3\"]=Pleno, [\"4\"]=Sênior"
           },
           "response": []
         },

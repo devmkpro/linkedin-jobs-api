@@ -8,6 +8,42 @@ API REST construída com **FastAPI** que permite buscar vagas do LinkedIn progra
 
 ## O que você pode fazer
 
+### 🎛️ Filtros disponíveis
+
+Descobertos via interceptação real de rede no browser (jun/2026):
+
+#### workplace_type — Modalidade de trabalho
+| Valor | Significado |
+|-------|-------------|
+| `1` | Presencial (On-site) |
+| `2` | Remoto |
+| `3` | Híbrido |
+
+Aceita múltiplos valores: `?workplace_type=1&workplace_type=3`
+
+#### time_posted — Data do anúncio
+| Valor | Período |
+|-------|---------|
+| `DAY` | Últimas 24 horas |
+| `WEEK` | Última semana (7 dias) |
+| `MONTH` | Último mês (30 dias) |
+
+#### experience_level — Nível de experiência
+| Valor | Nível |
+|-------|-------|
+| `1` | Estágio |
+| `2` | Júnior / Entry Level |
+| `3` | Pleno / Associate |
+| `4` | Sênior |
+| `5` | Diretor |
+| `6` | Executivo / C-Level |
+
+Aceita múltiplos valores: `?experience_level=2&experience_level=3`
+
+> Todos os filtros são **combinável** entre si e com múltiplas buscas no multi-search.
+
+---
+
 ### 🔍 Busca simples por keyword
 Qualquer palavra ou frase funciona como keyword — o LinkedIn faz busca full-text no título, empresa e descrição da vaga.
 
@@ -79,6 +115,72 @@ GET /jobs/search?keywords=entwickler&geo_id=101282230
 
 ---
 
+### 🏠 Filtrar por modalidade
+
+```bash
+# Apenas remoto
+GET /jobs/search?keywords=python&workplace_type=2
+
+# Apenas presencial
+GET /jobs/search?keywords=python&workplace_type=1
+
+# Presencial OU Híbrido (múltiplos valores)
+GET /jobs/search?keywords=python&workplace_type=1&workplace_type=3
+
+# Todos (sem filtro)
+GET /jobs/search?keywords=python
+```
+
+---
+
+### 📅 Filtrar por data do anúncio
+
+```bash
+# Últimas 24 horas
+GET /jobs/search?keywords=python&time_posted=DAY
+
+# Última semana
+GET /jobs/search?keywords=python&time_posted=WEEK
+
+# Último mês
+GET /jobs/search?keywords=python&time_posted=MONTH
+```
+
+---
+
+### 🎓 Filtrar por nível de experiência
+
+```bash
+# Apenas Júnior
+GET /jobs/search?keywords=python&experience_level=2
+
+# Apenas Sênior
+GET /jobs/search?keywords=python&experience_level=4
+
+# Pleno OU Sênior (múltiplos valores)
+GET /jobs/search?keywords=python&experience_level=3&experience_level=4
+
+# Estágio
+GET /jobs/search?keywords=python&experience_level=1
+```
+
+---
+
+### 🔀 Combinando todos os filtros
+
+```bash
+# Remoto + última semana + sênior
+GET /jobs/search?keywords=python&workplace_type=2&time_posted=WEEK&experience_level=4
+
+# Remoto + 24h + pleno ou sênior
+GET /jobs/search?keywords=react&workplace_type=2&time_posted=DAY&experience_level=3&experience_level=4
+
+# Híbrido ou presencial + último mês + júnior ou pleno
+GET /jobs/search?keywords=java&workplace_type=1&workplace_type=3&time_posted=MONTH&experience_level=2&experience_level=3
+```
+
+---
+
 ### 📄 Paginação
 
 ```bash
@@ -100,6 +202,40 @@ GET /jobs/search?keywords=python&count=50
 ### ⚡ Multi-search — múltiplos termos em paralelo
 
 O endpoint mais poderoso. Dispara até **10 buscas simultaneamente** e retorna tudo consolidado, com opção de remover vagas repetidas entre os termos.
+
+#### Com filtros em cada busca
+
+```json
+POST /jobs/multi-search
+{
+  "searches": [
+    {
+      "keywords": "python",
+      "workplace_types": ["2"],
+      "time_posted": "WEEK",
+      "experience_levels": ["3", "4"]
+    },
+    {
+      "keywords": "react",
+      "workplace_types": ["2"],
+      "time_posted": "WEEK",
+      "experience_levels": ["2", "3"]
+    },
+    {
+      "keywords": "devops",
+      "workplace_types": ["2"],
+      "time_posted": "DAY",
+      "experience_levels": ["4"]
+    }
+  ],
+  "count": 25,
+  "deduplicate": true
+}
+```
+
+> Cada busca no multi-search tem seus próprios filtros independentes.
+
+---
 
 #### Cobrir uma stack completa de uma vez
 
@@ -390,7 +526,7 @@ Importe os arquivos da pasta `api/postman/`:
 
 | Arquivo | Conteúdo |
 |---------|----------|
-| `linkedin-jobs-api.postman_collection.json` | 16 requests prontas |
+| `linkedin-jobs-api.postman_collection.json` | 20 requests prontas |
 | `linkedin-jobs-api.postman_environment.json` | Variáveis de ambiente |
 
 **Como importar:** Postman → **Import** → arrastar os 2 arquivos → selecionar environment **"LinkedIn Jobs API — Local"** → preencher `li_at` e `jsessionid`.

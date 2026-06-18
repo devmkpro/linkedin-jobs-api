@@ -1,13 +1,54 @@
 """Schemas Pydantic para request/response."""
 
 from pydantic import BaseModel, Field
-from typing import Optional, List, Any
+from typing import Optional, List
+from enum import Enum
+
+
+# ---------------------------------------------------------------------------
+# Filter enums (valores reais da Voyager API — capturados via browser)
+# ---------------------------------------------------------------------------
+
+class WorkplaceType(str, Enum):
+    """
+    Modalidade de trabalho.
+    Mapeado de selectedFilters:(workplaceType:List(<valor>))
+    """
+    ON_SITE = "1"   # Presencial
+    REMOTE  = "2"   # Remoto
+    HYBRID  = "3"   # Híbrido
+
+
+class TimePostedRange(str, Enum):
+    """
+    Data do anúncio.
+    Use o nome amigável: DAY, WEEK, MONTH.
+    Internamente mapeado para selectedFilters:(timePostedRange:List(<valor_api>))
+    """
+    DAY   = "DAY"    # Últimas 24 horas
+    WEEK  = "WEEK"   # Última semana (7 dias)
+    MONTH = "MONTH"  # Último mês (30 dias)
+
+    def to_api_value(self) -> str:
+        return {"DAY": "r86400", "WEEK": "r604800", "MONTH": "r2592000"}[self.value]
+
+
+class ExperienceLevel(str, Enum):
+    """
+    Nível de experiência.
+    Mapeado de selectedFilters:(experienceLevel:List(<valor>))
+    """
+    INTERNSHIP   = "1"  # Estágio
+    ENTRY        = "2"  # Júnior / Entry Level
+    ASSOCIATE    = "3"  # Pleno / Associate
+    MID_SENIOR   = "4"  # Sênior
+    DIRECTOR     = "5"  # Diretor
+    EXECUTIVE    = "6"  # Executivo / C-Level
 
 
 # ---------------------------------------------------------------------------
 # Job models
 # ---------------------------------------------------------------------------
-
 
 class JobCompany(BaseModel):
     name: Optional[str] = None
@@ -30,8 +71,8 @@ class JobCard(BaseModel):
     location: Optional[JobLocation] = None
     posted_at: Optional[str] = None
     apply_url: Optional[str] = None
-    work_type: Optional[str] = None  # REMOTE, ON_SITE, HYBRID
-    employment_type: Optional[str] = None  # FULL_TIME, PART_TIME, CONTRACT
+    work_type: Optional[str] = None
+    employment_type: Optional[str] = None
     is_promoted: Optional[bool] = None
     easy_apply: Optional[bool] = None
     applicant_count: Optional[str] = None
@@ -44,6 +85,7 @@ class JobSearchResponse(BaseModel):
     start: int
     count: int
     keywords: str
+    filters_applied: dict = {}
     jobs: List[JobCard]
 
 
@@ -51,9 +93,7 @@ class JobSearchResponse(BaseModel):
 # Job detail
 # ---------------------------------------------------------------------------
 
-
 class JobDetail(JobCard):
-    # description já herdado de JobCard — apenas adiciona campos extras
     skills: List[str] = []
     benefits: List[str] = []
     hiring_team: List[dict] = []
@@ -68,11 +108,19 @@ class JobDetailResponse(BaseModel):
 # Multi-search
 # ---------------------------------------------------------------------------
 
-
 class SearchItem(BaseModel):
     keywords: str = Field(..., description="Termo de busca")
     geo_id: int = Field(106057199, description="ID geográfico")
     start: int = Field(0, ge=0, description="Offset")
+    workplace_types: Optional[List[WorkplaceType]] = Field(
+        None, description="Modalidades: 1=Presencial, 2=Remoto, 3=Híbrido"
+    )
+    time_posted: Optional[TimePostedRange] = Field(
+        None, description="Data do anúncio: DAY=24h, WEEK=7d, MONTH=30d"
+    )
+    experience_levels: Optional[List[ExperienceLevel]] = Field(
+        None, description="Nível: 1=Estágio, 2=Júnior, 3=Pleno, 4=Sênior, 5=Diretor, 6=Executivo"
+    )
 
 
 class MultiSearchRequest(BaseModel):
