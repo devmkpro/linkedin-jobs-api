@@ -1,0 +1,530 @@
+{
+  "info": {
+    "_postman_id": "linkedin-jobs-api-v1",
+    "name": "LinkedIn Jobs API",
+    "description": "Wrapper sobre a Voyager API interna do LinkedIn para busca de vagas.\n\n## Setup\n1. Importe esta collection\n2. Edite as variáveis da collection:\n   - `base_url` → `http://localhost:8001` (padrão)\n   - `li_at` → seu cookie li_at do LinkedIn\n   - `jsessionid` → seu JSESSIONID do LinkedIn\n\n## Como obter os cookies\n1. Abra o LinkedIn no browser\n2. F12 → Application → Cookies → www.linkedin.com\n3. Copie `li_at` e `JSESSIONID`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8001",
+      "type": "string"
+    },
+    {
+      "key": "li_at",
+      "value": "SEU_COOKIE_LI_AT_AQUI",
+      "type": "string"
+    },
+    {
+      "key": "jsessionid",
+      "value": "ajax:SEU_JSESSIONID_AQUI",
+      "type": "string"
+    },
+    {
+      "key": "job_id",
+      "value": "4409251893",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "System",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            },
+            "description": "Verifica se a API está rodando."
+          },
+          "response": [
+            {
+              "name": "OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\"status\": \"ok\"}"
+            }
+          ]
+        },
+        {
+          "name": "Auth Status — diagnosticar cookies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/status",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "status"]
+            },
+            "description": "Testa se os cookies do .env estão válidos.\nFaz uma request leve ao LinkedIn e retorna se está autenticado."
+          },
+          "response": []
+        },
+        {
+          "name": "Auth Update Cookies — renovar sessão",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/update-cookies?li_at={{li_at}}&jsessionid={{jsessionid}}",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "update-cookies"],
+              "query": [
+                {
+                  "key": "li_at",
+                  "value": "{{li_at}}",
+                  "description": "Cookie li_at do LinkedIn (F12 → Application → Cookies)"
+                },
+                {
+                  "key": "jsessionid",
+                  "value": "{{jsessionid}}",
+                  "description": "JSESSIONID do LinkedIn (sem aspas)"
+                }
+              ]
+            },
+            "description": "Atualiza os cookies no .env sem precisar editar o arquivo.\n\n**Quando usar:** quando receber erro 401 ou 403.\n\n**Como obter os novos valores:**\n1. Abra o LinkedIn no browser logado\n2. F12 → Application → Cookies → www.linkedin.com\n3. Copie `li_at` e `JSESSIONID`\n4. Cole nas variáveis da collection e dispare este request"
+          },
+          "response": []
+        },
+        {
+          "name": "OpenAPI Spec",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/openapi.json",
+              "host": ["{{base_url}}"],
+              "path": ["openapi.json"]
+            },
+            "description": "Retorna o schema OpenAPI completo da API."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Jobs — Search",
+      "item": [
+        {
+          "name": "Buscar vagas — simples",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Li-At",
+                "value": "{{li_at}}",
+                "description": "Cookie li_at do LinkedIn (opcional se definido no .env)"
+              },
+              {
+                "key": "X-Jsessionid",
+                "value": "{{jsessionid}}",
+                "description": "JSESSIONID / CSRF token (opcional se definido no .env)"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/jobs/search?keywords=python&count=10",
+              "host": ["{{base_url}}"],
+              "path": ["jobs", "search"],
+              "query": [
+                {
+                  "key": "keywords",
+                  "value": "python",
+                  "description": "Termo de busca (cargo, competência ou empresa)"
+                },
+                {
+                  "key": "count",
+                  "value": "10",
+                  "description": "Vagas por página (1-100, padrão 25)"
+                }
+              ]
+            },
+            "description": "Busca vagas por keyword. Usa Brasil (geoId 106057199) como localização padrão."
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar vagas — com localização",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Li-At",
+                "value": "{{li_at}}"
+              },
+              {
+                "key": "X-Jsessionid",
+                "value": "{{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/jobs/search?keywords=react&geo_id=106057199&count=10",
+              "host": ["{{base_url}}"],
+              "path": ["jobs", "search"],
+              "query": [
+                {
+                  "key": "keywords",
+                  "value": "react"
+                },
+                {
+                  "key": "geo_id",
+                  "value": "106057199",
+                  "description": "ID geográfico. 106057199 = Brasil"
+                },
+                {
+                  "key": "count",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Busca vagas com localização explícita via geoId."
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar vagas — paginação (página 2)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Li-At",
+                "value": "{{li_at}}"
+              },
+              {
+                "key": "X-Jsessionid",
+                "value": "{{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/jobs/search?keywords=devops&count=25&start=25",
+              "host": ["{{base_url}}"],
+              "path": ["jobs", "search"],
+              "query": [
+                {
+                  "key": "keywords",
+                  "value": "devops"
+                },
+                {
+                  "key": "count",
+                  "value": "25",
+                  "description": "Vagas por página"
+                },
+                {
+                  "key": "start",
+                  "value": "25",
+                  "description": "Offset — 0=pág1, 25=pág2, 50=pág3..."
+                }
+              ]
+            },
+            "description": "Paginação via parâmetro start. Incrementar de count em count."
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar vagas — senior remoto",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Li-At",
+                "value": "{{li_at}}"
+              },
+              {
+                "key": "X-Jsessionid",
+                "value": "{{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/jobs/search?keywords=engenheiro+de+dados+senior+remoto&count=10",
+              "host": ["{{base_url}}"],
+              "path": ["jobs", "search"],
+              "query": [
+                {
+                  "key": "keywords",
+                  "value": "engenheiro de dados senior remoto"
+                },
+                {
+                  "key": "count",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Exemplo com frase mais específica no campo keywords."
+          },
+          "response": []
+        },
+        {
+          "name": "Autocomplete — sugestões de busca",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Li-At",
+                "value": "{{li_at}}"
+              },
+              {
+                "key": "X-Jsessionid",
+                "value": "{{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/jobs/search/autocomplete?keywords=py",
+              "host": ["{{base_url}}"],
+              "path": ["jobs", "search", "autocomplete"],
+              "query": [
+                {
+                  "key": "keywords",
+                  "value": "py",
+                  "description": "Mínimo 2 caracteres"
+                }
+              ]
+            },
+            "description": "Retorna sugestões de autocomplete para o campo de busca de vagas."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Jobs — Multi-Search",
+      "item": [
+        {
+          "name": "Multi-search — 3 termos paralelos",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Li-At",
+                "value": "{{li_at}}"
+              },
+              {
+                "key": "X-Jsessionid",
+                "value": "{{jsessionid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"searches\": [\n    {\"keywords\": \"python backend\"},\n    {\"keywords\": \"react frontend\"},\n    {\"keywords\": \"devops kubernetes\"}\n  ],\n  \"count\": 10,\n  \"deduplicate\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/jobs/multi-search",
+              "host": ["{{base_url}}"],
+              "path": ["jobs", "multi-search"]
+            },
+            "description": "Executa 3 buscas em paralelo e retorna resultados consolidados e deduplicados."
+          },
+          "response": []
+        },
+        {
+          "name": "Multi-search — stack fullstack",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Li-At",
+                "value": "{{li_at}}"
+              },
+              {
+                "key": "X-Jsessionid",
+                "value": "{{jsessionid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"searches\": [\n    {\"keywords\": \"fullstack node react\"},\n    {\"keywords\": \"fullstack python django\"},\n    {\"keywords\": \"fullstack java spring\"}\n  ],\n  \"count\": 15,\n  \"deduplicate\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/jobs/multi-search",
+              "host": ["{{base_url}}"],
+              "path": ["jobs", "multi-search"]
+            },
+            "description": "Busca vagas fullstack em diferentes stacks simultaneamente."
+          },
+          "response": []
+        },
+        {
+          "name": "Multi-search — data science completo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Li-At",
+                "value": "{{li_at}}"
+              },
+              {
+                "key": "X-Jsessionid",
+                "value": "{{jsessionid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"searches\": [\n    {\"keywords\": \"data scientist\"},\n    {\"keywords\": \"machine learning engineer\"},\n    {\"keywords\": \"data analyst\"},\n    {\"keywords\": \"MLOps engenheiro\"}\n  ],\n  \"count\": 10,\n  \"deduplicate\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/jobs/multi-search",
+              "host": ["{{base_url}}"],
+              "path": ["jobs", "multi-search"]
+            },
+            "description": "Busca abrangente de vagas na área de data science."
+          },
+          "response": []
+        },
+        {
+          "name": "Multi-search — sem deduplicação",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Li-At",
+                "value": "{{li_at}}"
+              },
+              {
+                "key": "X-Jsessionid",
+                "value": "{{jsessionid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"searches\": [\n    {\"keywords\": \"desenvolvedor senior\"},\n    {\"keywords\": \"software engineer senior\"}\n  ],\n  \"count\": 5,\n  \"deduplicate\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/jobs/multi-search",
+              "host": ["{{base_url}}"],
+              "path": ["jobs", "multi-search"]
+            },
+            "description": "Sem deduplicação — retorna todas as vagas de cada busca, mesmo repetidas."
+          },
+          "response": []
+        },
+        {
+          "name": "Multi-search — por localização específica",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Li-At",
+                "value": "{{li_at}}"
+              },
+              {
+                "key": "X-Jsessionid",
+                "value": "{{jsessionid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"searches\": [\n    {\"keywords\": \"desenvolvedor\", \"geo_id\": 106057199},\n    {\"keywords\": \"developer\", \"geo_id\": 103644278},\n    {\"keywords\": \"entwickler\", \"geo_id\": 101282230}\n  ],\n  \"count\": 5,\n  \"deduplicate\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/jobs/multi-search",
+              "host": ["{{base_url}}"],
+              "path": ["jobs", "multi-search"]
+            },
+            "description": "Busca em múltiplos países:\n- 106057199 = Brasil\n- 103644278 = USA\n- 101282230 = Alemanha"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Jobs — Detail",
+      "item": [
+        {
+          "name": "Detalhe de vaga",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Li-At",
+                "value": "{{li_at}}"
+              },
+              {
+                "key": "X-Jsessionid",
+                "value": "{{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/jobs/{{job_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["jobs", "{{job_id}}"]
+            },
+            "description": "Retorna detalhes completos de uma vaga: descrição, skills, benefícios.\n\nO job_id está disponível no campo `job_id` de qualquer resultado de busca.\nTambém está na URL do LinkedIn: linkedin.com/jobs/view/**4409251893**/"
+          },
+          "response": []
+        },
+        {
+          "name": "Detalhe de vaga — ID fixo (Omie Python)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Li-At",
+                "value": "{{li_at}}"
+              },
+              {
+                "key": "X-Jsessionid",
+                "value": "{{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/jobs/4409251893",
+              "host": ["{{base_url}}"],
+              "path": ["jobs", "4409251893"]
+            },
+            "description": "Exemplo com ID fixo — Desenvolvedor Python na Omie."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
