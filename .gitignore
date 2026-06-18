@@ -20,3 +20,11 @@ __pycache__/
 # OS
 .DS_Store
 Thumbs.db
+
+
+#providers
+.codebrain
+.gemini
+.claude
+.codex
+.mcp.json
