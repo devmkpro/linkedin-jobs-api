@@ -165,9 +165,9 @@ Aceita múltiplos: `?experience_level=2&experience_level=3`
 
 | Método | Endpoint | Auth | Descrição |
 |--------|----------|------|-----------|
-| `GET` | `/health` | ❌ | Status da API |
-| `GET` | `/auth/status` | ❌ | Diagnóstico dos cookies |
-| `POST` | `/auth/update-cookies` | ❌ | Renova cookies no `.env` |
+| `GET` | `/health` | ❌ | Status da API (único endpoint público) |
+| `GET` | `/auth/status` | ✅ | Diagnóstico dos cookies LinkedIn |
+| `POST` | `/auth/update-cookies` | ✅ | Renova cookies no `.env` |
 | `GET` | `/jobs/search` | ✅ | Busca com filtros |
 | `POST` | `/jobs/multi-search` | ✅ | Múltiplas buscas em paralelo |
 | `GET` | `/jobs/{job_id}` | ✅ | Detalhe completo de uma vaga |

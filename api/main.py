@@ -137,7 +137,7 @@ async def health():
     return {"status": "ok"}
 
 
-@app.get("/auth/status", tags=["System"], summary="Diagnóstico de autenticação")
+@app.get("/auth/status", tags=["System"], summary="Diagnóstico de autenticação", dependencies=[Depends(verify_api_key)])
 async def auth_status():
     """
     Testa se as credenciais do .env estão válidas.
@@ -181,7 +181,7 @@ async def auth_status():
         }
 
 
-@app.post("/auth/update-cookies", tags=["System"], summary="Atualizar cookies no .env")
+@app.post("/auth/update-cookies", tags=["System"], summary="Atualizar cookies no .env", dependencies=[Depends(verify_api_key)])
 async def update_cookies(
     li_at: str = Query(..., description="Valor do cookie li_at"),
     jsessionid: str = Query("ajax:0", description="Valor do JSESSIONID (sem aspas)"),
