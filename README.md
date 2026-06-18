@@ -12,6 +12,27 @@ API REST construída com **FastAPI** que permite buscar vagas do LinkedIn progra
 
 Descobertos via interceptação real de rede no browser (jun/2026):
 
+### 🔐 API Key (autenticação)
+
+Se `API_KEY` estiver definida no `.env`, todos os endpoints `/jobs/*` exigem autenticação:
+
+```bash
+# Via Bearer token
+curl -H "Authorization: Bearer SEU_TOKEN" http://localhost:8001/jobs/search?keywords=python
+
+# Via header direto
+curl -H "X-Api-Key: SEU_TOKEN" http://localhost:8001/jobs/search?keywords=python
+```
+
+`/health` e `/auth/*` são públicos (sem auth).
+
+**Gerar uma chave segura:**
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+---
+
 #### workplace_type — Modalidade de trabalho
 | Valor | Significado |
 |-------|-------------|
@@ -40,7 +61,34 @@ Aceita múltiplos valores: `?workplace_type=1&workplace_type=3`
 
 Aceita múltiplos valores: `?experience_level=2&experience_level=3`
 
-> Todos os filtros são **combinável** entre si e com múltiplas buscas no multi-search.
+#### commitment — Compromissos da empresa (inclui PCD)
+
+> O LinkedIn não tem um filtro "PCD" explícito. O filtro equivalente é **DEI (Diversidade, equidade e inclusão)** — `commitment=1` — que filtra empresas com esse compromisso declarado, incluindo vagas PCD.
+
+| Valor | Significado |
+|-------|-------------|
+| `1` | **Diversidade, equidade e inclusão (DEI/PCD)** |
+| `2` | Equilíbrio entre vida pessoal e profissional |
+| `3` | Impacto social |
+| `4` | Plano de carreira e aprendizagem |
+| `5` | Sustentabilidade ambiental |
+
+#### job_type — Tipo de contratação
+| Valor | Tipo |
+|-------|------|
+| `F` | Tempo integral |
+| `P` | Meio período |
+| `C` | Contrato |
+| `T` | Temporário |
+| `I` | Estágio |
+| `V` | Voluntário |
+
+#### easy_apply — Candidatura Simplificada
+```bash
+?easy_apply=true   # apenas vagas com LinkedIn Easy Apply
+```
+
+> Todos os filtros são **combináveis** entre si e com múltiplas buscas no multi-search.
 
 ---
 
@@ -162,6 +210,29 @@ GET /jobs/search?keywords=python&experience_level=3&experience_level=4
 
 # Estágio
 GET /jobs/search?keywords=python&experience_level=1
+```
+
+---
+
+### ♿ Buscar vagas PCD
+
+```bash
+# Vagas com compromisso DEI/PCD
+GET /jobs/search?keywords=desenvolvedor&commitment=1
+
+# PCD + Remoto
+GET /jobs/search?keywords=desenvolvedor&commitment=1&workplace_type=2
+
+# PCD + Remoto + última semana
+GET /jobs/search?keywords=desenvolvedor&commitment=1&workplace_type=2&time_posted=WEEK
+
+# PCD + múltiplos cargos (multi-search)
+POST /jobs/multi-search
+{"searches":[
+  {"keywords":"desenvolvedor","commitments":["1"],"workplace_types":["2"]},
+  {"keywords":"analista dados","commitments":["1"],"workplace_types":["2"]},
+  {"keywords":"QA","commitments":["1"]}
+],"count":25,"deduplicate":true}
 ```
 
 ---
@@ -460,8 +531,13 @@ cp .env.example .env
 Edite `api/.env`:
 
 ```env
+# Cookies LinkedIn (obrigatório)
 LI_AT=seu_cookie_li_at_aqui
 JSESSIONID=ajax:seu_jsessionid_aqui
+
+# API Key para proteger seus endpoints (opcional)
+# Gere com: python -c "import secrets; print(secrets.token_urlsafe(32))"
+API_KEY=seu_token_aqui
 ```
 
 **Como obter:**

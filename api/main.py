@@ -13,10 +13,11 @@ Modo browser proxy (sem .env):
     Requer Chrome aberto na porta 9222 com o LinkedIn logado.
 """
 
-from fastapi import FastAPI, Query, Header, HTTPException, Depends
+from fastapi import FastAPI, Query, Header, HTTPException, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+import secrets
 from typing import Optional, List
-import httpx
 import asyncio
 import os
 from dotenv import load_dotenv, set_key
@@ -29,6 +30,8 @@ from schemas import (
     WorkplaceType,
     TimePostedRange,
     ExperienceLevel,
+    JobCommitment,
+    JobType,
 )
 from linkedin_client import LinkedInClient
 
@@ -54,6 +57,40 @@ app.add_middleware(
 )
 
 ENV_PATH = os.path.join(os.path.dirname(__file__), ".env")
+
+# ---------------------------------------------------------------------------
+# API Key auth (opcional — ativa se API_KEY estiver definida no .env)
+# ---------------------------------------------------------------------------
+
+_bearer = HTTPBearer(auto_error=False)
+
+def verify_api_key(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(_bearer),
+    x_api_key: Optional[str] = Header(default=None),
+) -> None:
+    """
+    Verifica API key quando API_KEY está definida no .env.
+    Aceita via:
+      - Header Authorization: Bearer <token>
+      - Header X-Api-Key: <token>
+    Se API_KEY não estiver definida, todos os requests passam sem auth.
+    """
+    expected = os.getenv("API_KEY", "").strip()
+    if not expected:
+        return  # Auth desativada
+
+    token = None
+    if credentials and credentials.credentials:
+        token = credentials.credentials
+    elif x_api_key:
+        token = x_api_key
+
+    if not token or not secrets.compare_digest(token, expected):
+        raise HTTPException(
+            status_code=401,
+            detail="API key inválida. Passe via 'Authorization: Bearer <key>' ou header 'X-Api-Key'.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -183,6 +220,7 @@ async def update_cookies(
     response_model=JobSearchResponse,
     summary="Buscar vagas por keyword e localização",
     tags=["Jobs"],
+    dependencies=[Depends(verify_api_key)],
 )
 async def search_jobs(
     keywords: str = Query(..., description="Termo de busca (ex: 'desenvolvedor python')"),
@@ -200,6 +238,18 @@ async def search_jobs(
     experience_level: Optional[List[ExperienceLevel]] = Query(
         None,
         description="Nível: 1=Estágio, 2=Júnior, 3=Pleno, 4=Sênior, 5=Diretor, 6=Executivo"
+    ),
+    commitment: Optional[List[JobCommitment]] = Query(
+        None,
+        description="Compromissos: 1=DEI/PCD, 2=Work-life, 3=Impacto social, 4=Carreira, 5=Sustentabilidade"
+    ),
+    job_type: Optional[List[JobType]] = Query(
+        None,
+        description="Tipo: F=Integral, P=Meio período, C=Contrato, T=Temporário, I=Estágio"
+    ),
+    easy_apply: Optional[bool] = Query(
+        None,
+        description="true = apenas Candidatura Simplificada (Easy Apply)"
     ),
     client: LinkedInClient = Depends(get_client),
 ):
@@ -240,6 +290,9 @@ async def search_jobs(
         workplace_types=[w.value for w in workplace_type] if workplace_type else None,
         time_posted=time_posted.to_api_value() if time_posted else None,
         experience_levels=[e.value for e in experience_level] if experience_level else None,
+        commitments=[c.value for c in commitment] if commitment else None,
+        job_types=[j.value for j in job_type] if job_type else None,
+        easy_apply=easy_apply,
     )
 
 
@@ -248,6 +301,7 @@ async def search_jobs(
     response_model=MultiSearchResponse,
     summary="Buscar múltiplos termos simultaneamente",
     tags=["Jobs"],
+    dependencies=[Depends(verify_api_key)],
 )
 async def multi_search(
     body: MultiSearchRequest,
@@ -272,6 +326,9 @@ async def multi_search(
                 workplace_types=[w.value for w in s.workplace_types] if s.workplace_types else None,
                 time_posted=s.time_posted.to_api_value() if s.time_posted else None,
                 experience_levels=[e.value for e in s.experience_levels] if s.experience_levels else None,
+                commitments=[c.value for c in s.commitments] if s.commitments else None,
+                job_types=[j.value for j in s.job_types] if s.job_types else None,
+                easy_apply=s.easy_apply,
             )
 
     tasks = [bounded_search(s) for s in body.searches]
@@ -302,6 +359,7 @@ async def multi_search(
     "/jobs/search/autocomplete",
     summary="Autocomplete para o campo de busca",
     tags=["Jobs"],
+    dependencies=[Depends(verify_api_key)],
 )
 async def autocomplete(
     keywords: str = Query(..., min_length=2, description="Termo parcial (mín. 2 chars)"),
@@ -316,6 +374,7 @@ async def autocomplete(
     response_model=JobDetailResponse,
     summary="Detalhes de uma vaga específica",
     tags=["Jobs"],
+    dependencies=[Depends(verify_api_key)],
 )
 async def get_job_detail(
     job_id: int,

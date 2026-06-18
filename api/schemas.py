@@ -46,6 +46,36 @@ class ExperienceLevel(str, Enum):
     EXECUTIVE    = "6"  # Executivo / C-Level
 
 
+class JobCommitment(str, Enum):
+    """
+    Compromissos da empresa.
+    Mapeado de selectedFilters:(commitments:List(<valor>))
+    URL param: f_CM=<valor>
+
+    Descoberto via interceptação de rede (jun/2026):
+      f_CM=1 → Diversidade, equidade e inclusão (DEI) — mais próximo de PCD no LinkedIn
+    """
+    DIVERSITY_INCLUSION = "1"  # Diversidade, equidade e inclusão (DEI) — inclui vagas PCD
+    WORK_LIFE_BALANCE   = "2"  # Equilíbrio entre vida pessoal e profissional
+    SOCIAL_IMPACT       = "3"  # Impacto social
+    CAREER_GROWTH       = "4"  # Plano de carreira e aprendizagem
+    SUSTAINABILITY      = "5"  # Sustentabilidade ambiental
+
+
+class JobType(str, Enum):
+    """
+    Tipo de contratação.
+    Mapeado de selectedFilters:(jobType:List(<valor>))
+    """
+    FULL_TIME   = "F"  # Tempo integral
+    PART_TIME   = "P"  # Meio período
+    CONTRACT    = "C"  # Contrato
+    TEMPORARY   = "T"  # Temporário
+    VOLUNTEER   = "V"  # Voluntário
+    INTERNSHIP  = "I"  # Estágio
+    OTHER       = "O"  # Outro
+
+
 # ---------------------------------------------------------------------------
 # Job models
 # ---------------------------------------------------------------------------
@@ -120,6 +150,15 @@ class SearchItem(BaseModel):
     )
     experience_levels: Optional[List[ExperienceLevel]] = Field(
         None, description="Nível: 1=Estágio, 2=Júnior, 3=Pleno, 4=Sênior, 5=Diretor, 6=Executivo"
+    )
+    commitments: Optional[List[JobCommitment]] = Field(
+        None, description="Compromissos: 1=DEI/PCD, 2=Work-life balance, 3=Impacto social, 4=Carreira, 5=Sustentabilidade"
+    )
+    job_types: Optional[List[JobType]] = Field(
+        None, description="Tipo: F=Integral, P=Meio período, C=Contrato, T=Temporário, I=Estágio"
+    )
+    easy_apply: Optional[bool] = Field(
+        None, description="Apenas vagas com Candidatura Simplificada (Easy Apply)"
     )
 
 

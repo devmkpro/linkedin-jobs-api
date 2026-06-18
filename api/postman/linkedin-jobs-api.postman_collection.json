@@ -12,14 +12,20 @@
       "type": "string"
     },
     {
+      "key": "api_key",
+      "value": "SEU_API_KEY_AQUI",
+      "type": "secret",
+      "description": "API Key definida em API_KEY no .env. Gere com: python -c \"import secrets; print(secrets.token_urlsafe(32))\""
+    },
+    {
       "key": "li_at",
       "value": "SEU_COOKIE_LI_AT_AQUI",
-      "type": "string"
+      "type": "secret"
     },
     {
       "key": "jsessionid",
       "value": "ajax:SEU_JSESSIONID_AQUI",
-      "type": "string"
+      "type": "secret"
     },
     {
       "key": "job_id",
@@ -27,6 +33,10 @@
       "type": "string"
     }
   ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{"key": "token", "value": "{{api_key}}", "type": "string"}]
+  },
   "item": [
     {
       "name": "System",
@@ -225,6 +235,65 @@
               ]
             },
             "description": "Múltiplos workplace_type — Presencial OU Híbrido."
+          },
+          "response": []
+        },
+        {
+          "name": "Search — PCD / DEI (commitment=1)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/jobs/search?keywords=desenvolvedor&commitment=1&count=10",
+              "host": ["{{base_url}}"],
+              "path": ["jobs", "search"],
+              "query": [
+                {"key": "keywords", "value": "desenvolvedor"},
+                {"key": "commitment", "value": "1", "description": "1=DEI/PCD — Diversidade, equidade e inclusão"},
+                {"key": "count", "value": "10"}
+              ]
+            },
+            "description": "Vagas em empresas com compromisso DEI/PCD.\n\nO LinkedIn não tem filtro 'PCD' explícito. O equivalente é commitment=1 (Diversidade, equidade e inclusão).\n\n**commitment values:**\n- 1 = DEI / PCD\n- 2 = Work-life balance\n- 3 = Impacto social\n- 4 = Plano de carreira\n- 5 = Sustentabilidade"
+          },
+          "response": []
+        },
+        {
+          "name": "Search — PCD + Remoto + Semana",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/jobs/search?keywords=desenvolvedor&commitment=1&workplace_type=2&time_posted=WEEK&count=10",
+              "host": ["{{base_url}}"],
+              "path": ["jobs", "search"],
+              "query": [
+                {"key": "keywords", "value": "desenvolvedor"},
+                {"key": "commitment", "value": "1", "description": "DEI/PCD"},
+                {"key": "workplace_type", "value": "2", "description": "Remoto"},
+                {"key": "time_posted", "value": "WEEK", "description": "Última semana"},
+                {"key": "count", "value": "10"}
+              ]
+            },
+            "description": "Vagas PCD remotas publicadas na última semana."
+          },
+          "response": []
+        },
+        {
+          "name": "Search — Easy Apply (Candidatura Simplificada)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/jobs/search?keywords=python&easy_apply=true&count=10",
+              "host": ["{{base_url}}"],
+              "path": ["jobs", "search"],
+              "query": [
+                {"key": "keywords", "value": "python"},
+                {"key": "easy_apply", "value": "true", "description": "Apenas candidatura simplificada"},
+                {"key": "count", "value": "10"}
+              ]
+            },
+            "description": "Apenas vagas com LinkedIn Easy Apply (candidatura simplificada)."
           },
           "response": []
         },

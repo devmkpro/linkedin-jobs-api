@@ -236,9 +236,12 @@ class LinkedInClient:
 
     def _build_selected_filters(
         self,
-        workplace_types: list[str] | None,
-        time_posted: str | None,
-        experience_levels: list[str] | None,
+        workplace_types: list[str] | None = None,
+        time_posted: str | None = None,
+        experience_levels: list[str] | None = None,
+        commitments: list[str] | None = None,
+        job_types: list[str] | None = None,
+        easy_apply: bool | None = None,
     ) -> str:
         """
         Monta o bloco selectedFilters:(...) para a query da Voyager API.
@@ -247,6 +250,9 @@ class LinkedInClient:
           workplaceType   : 1=Presencial, 2=Remoto, 3=Híbrido
           timePostedRange : r86400=24h, r604800=7d, r2592000=30d
           experienceLevel : 1=Estágio, 2=Júnior, 3=Pleno, 4=Sênior, 5=Diretor, 6=Executivo
+          commitments     : 1=DEI/PCD, 2=Work-life, 3=Impacto social, 4=Carreira, 5=Sustentabilidade
+          jobType         : F=Integral, P=MeioPeriodo, C=Contrato, T=Temporário, V=Voluntário, I=Estágio
+          easyApply       : true = Candidatura Simplificada
 
         Retorna string vazia se nenhum filtro for passado.
         """
@@ -254,11 +260,15 @@ class LinkedInClient:
         if time_posted and time_posted != "":
             parts.append(f"timePostedRange:List({time_posted})")
         if workplace_types:
-            vals = ",".join(str(v) for v in workplace_types)
-            parts.append(f"workplaceType:List({vals})")
+            parts.append(f"workplaceType:List({','.join(str(v) for v in workplace_types)})")
         if experience_levels:
-            vals = ",".join(str(v) for v in experience_levels)
-            parts.append(f"experienceLevel:List({vals})")
+            parts.append(f"experienceLevel:List({','.join(str(v) for v in experience_levels)})")
+        if commitments:
+            parts.append(f"commitments:List({','.join(str(v) for v in commitments)})")
+        if job_types:
+            parts.append(f"jobType:List({','.join(str(v) for v in job_types)})")
+        if easy_apply:
+            parts.append("easyApply:List(true)")
         if not parts:
             return ""
         return f",selectedFilters:({','.join(parts)})"
@@ -272,6 +282,9 @@ class LinkedInClient:
         workplace_types: list[str] | None = None,
         time_posted: str | None = None,
         experience_levels: list[str] | None = None,
+        commitments: list[str] | None = None,
+        job_types: list[str] | None = None,
+        easy_apply: bool | None = None,
     ) -> tuple[list[str], int]:
         """
         Usa voyagerJobsDashJobCards para obter os URNs das vagas.
@@ -281,7 +294,14 @@ class LinkedInClient:
         """
         import urllib.parse
         kw_safe = urllib.parse.quote(keywords, safe="")
-        selected = self._build_selected_filters(workplace_types, time_posted, experience_levels)
+        selected = self._build_selected_filters(
+            workplace_types=workplace_types,
+            time_posted=time_posted,
+            experience_levels=experience_levels,
+            commitments=commitments,
+            job_types=job_types,
+            easy_apply=easy_apply,
+        )
         # origin muda quando há filtros ativos
         origin = "JOB_SEARCH_PAGE_JOB_FILTER" if selected else "JOB_SEARCH_PAGE_SEARCH_BUTTON"
         query = (
@@ -371,13 +391,18 @@ class LinkedInClient:
         workplace_types: list[str] | None = None,
         time_posted: str | None = None,
         experience_levels: list[str] | None = None,
+        commitments: list[str] | None = None,
+        job_types: list[str] | None = None,
+        easy_apply: bool | None = None,
     ) -> JobSearchResponse:
-        # Etapa 1: buscar IDs (com filtros)
         job_ids, total = await self._fetch_job_ids(
             keywords, geo_id, start, count,
             workplace_types=workplace_types,
             time_posted=time_posted,
             experience_levels=experience_levels,
+            commitments=commitments,
+            job_types=job_types,
+            easy_apply=easy_apply,
         )
 
         # Etapa 2: enriquecer (em lotes de 25, delay entre lotes para evitar rate-limit)
@@ -395,12 +420,12 @@ class LinkedInClient:
         all_cards.sort(key=lambda c: order.get(c.job_id, 999))
 
         filters_applied = {}
-        if workplace_types:
-            filters_applied["workplace_types"] = workplace_types
-        if time_posted:
-            filters_applied["time_posted"] = time_posted
-        if experience_levels:
-            filters_applied["experience_levels"] = experience_levels
+        if workplace_types:    filters_applied["workplace_types"] = workplace_types
+        if time_posted:        filters_applied["time_posted"] = time_posted
+        if experience_levels:  filters_applied["experience_levels"] = experience_levels
+        if commitments:        filters_applied["commitments"] = commitments
+        if job_types:          filters_applied["job_types"] = job_types
+        if easy_apply:         filters_applied["easy_apply"] = easy_apply
 
         return JobSearchResponse(
             total=total,
