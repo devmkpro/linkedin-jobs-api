@@ -16,3 +16,13 @@ services:
       # Permite hot-reload sem precisar reconstruir a imagem toda hora
       - ./api:/app/api
     restart: unless-stopped
+    networks:
+      - default
+      - shared
+
+networks:
+  # Rede compartilhada com o stack bithorus.
+  # Criada manualmente: docker network create bithorus-shared
+  shared:
+    external: true
+    name: bithorus-shared
