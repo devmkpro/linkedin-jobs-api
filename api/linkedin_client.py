@@ -13,7 +13,7 @@ import re
 from typing import Optional
 from fastapi import HTTPException
 
-from schemas import (
+from .schemas import (
     JobCard, JobCompany, JobLocation,
     JobSearchResponse, JobDetail, JobDetailResponse,
 )

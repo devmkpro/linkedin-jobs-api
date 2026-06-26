@@ -22,7 +22,7 @@ import asyncio
 import os
 from dotenv import load_dotenv, set_key
 
-from schemas import (
+from .schemas import (
     JobSearchResponse,
     JobDetailResponse,
     MultiSearchResponse,
@@ -33,9 +33,10 @@ from schemas import (
     JobCommitment,
     JobType,
 )
-from linkedin_client import LinkedInClient
+from .linkedin_client import LinkedInClient
 
-load_dotenv()
+ENV_PATH = os.path.join(os.path.dirname(__file__), ".env")
+load_dotenv(ENV_PATH)
 
 app = FastAPI(
     title="LinkedIn Jobs API",
@@ -55,8 +56,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-ENV_PATH = os.path.join(os.path.dirname(__file__), ".env")
 
 # ---------------------------------------------------------------------------
 # API Key auth (opcional — ativa se API_KEY estiver definida no .env)
@@ -387,3 +386,9 @@ async def get_job_detail(
     ou na URL do LinkedIn: `linkedin.com/jobs/view/**4409251893**/`
     """
     return await client.get_job_detail(job_id=job_id)
+
+if __name__ == "__main__":
+    import uvicorn
+    # Usa a porta definida no .env ou 8000 como fallback
+    port = int(os.getenv("PORT", 8000))
+    uvicorn.run("api.main:app", host="0.0.0.0", port=port, reload=True)

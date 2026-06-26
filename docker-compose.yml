@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: linkedin-jobs-api
+    # Injeta as variáveis do seu arquivo .env local para dentro do container
+    env_file:
+      - api/.env
+    ports:
+      # Mapeia a porta dinâmica definida no .env (ou usa 8080 como fallback)
+      - "${PORT:-8080}:${PORT:-8080}"
+    volumes:
+      # Permite hot-reload sem precisar reconstruir a imagem toda hora
+      - ./api:/app/api
+    restart: unless-stopped
